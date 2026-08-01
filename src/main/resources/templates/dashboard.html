@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - SDM Document Environment</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome for professional icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-brand-custom {
+            font-weight: 700;
+            color: #11998e !important;
+            letter-spacing: 0.5px;
+        }
+        .header-meta {
+            background: linear-gradient(135deg, #1f4068, #162447);
+            color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .sidebar-btn {
+            text-align: left;
+            width: 100%;
+            padding: 12px 20px;
+            border: none;
+            background: none;
+            font-weight: 600;
+            color: #555;
+            transition: all 0.2s ease;
+            border-radius: 6px;
+            margin-bottom: 5px;
+        }
+        .sidebar-btn:hover, .sidebar-btn.active {
+            background-color: #11998e;
+            color: #fff !important;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-radius: 10px;
+        }
+        .card-header-custom {
+            background-color: #fff;
+            border-bottom: 2px solid #f1f1f1;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #333;
+            padding: 15px 20px;
+        }
+        .phase-header {
+            background-color: #e9ecef;
+            font-weight: 700;
+            color: #495057;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        .doc-item-card {
+            border-left: 5px solid #11998e;
+            margin-bottom: 12px;
+            transition: transform 0.2s;
+        }
+        .doc-item-card:hover {
+            transform: translateX(4px);
+        }
+        .section-tab-btn {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .custom-badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4 shadow-sm">
+    <div class="container-fluid">
+        <span class="navbar-brand navbar-brand-custom" th:text="${appName}">Software Development Document Environment</span>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-side-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarText">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0"></ul>
+            <span class="navbar-text text-light me-3">
+                <i class="fa fa-user-circle me-1"></i>
+                Welcome, <strong class="text-white" th:text="${currentUser != null ? currentUser.username : 'User'}">maker</strong>
+                <span class="badge bg-secondary ms-1" th:text="${currentUser != null ? currentUser.role : 'ROLE'}">MAKER</span>
+            </span>
+            <a th:href="@{/logout}" class="btn btn-outline-danger btn-sm fw-semibold">
+                <i class="fa fa-sign-out-alt me-1"></i> Sign Out
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+
+    <!-- System Header Metadata Row -->
+    <div class="header-meta d-flex justify-content-between align-items-center flex-wrap">
+        <div>
+            <h4 class="mb-1 fw-bold">SDM Document Workspace</h4>
+            <p class="mb-0 text-white-50">Enterprise document ingestion, parsing, tracking, and compliance workflow engine.</p>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-success py-2 px-3 fw-bold" th:text="${'Version: ' + appVersion}">Version 3.1.2</span>
+            <span class="badge bg-info py-2 px-3 fw-bold ms-1" th:text="${appRelease}">Release 2026.1</span>
+        </div>
+    </div>
+
+    <!-- Feedback Alerts -->
+    <div th:if="${param.uploadSuccess}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong>Submission Success!</strong> Document was uploaded successfully and is now PENDING Checker approval.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${param.approved}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong>Approved!</strong> Document status was updated to APPROVED and archived.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${param.rejected}" class="alert alert-warning alert-dismissible fade show" role="alert">
+        <strong>Rejected!</strong> Document status has been updated to REJECTED.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${param.configUpdated}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong>Success!</strong> Global configuration keys updated successfully.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${param.userStatus}" class="alert alert-info alert-dismissible fade show" role="alert">
+        <strong>User Status Updated!</strong> Action was completed successfully.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="row">
+
+        <!-- Sidebar Navigation -->
+        <div class="col-lg-3 col-md-4 mb-4">
+            <div class="card p-3">
+                <h5 class="fw-bold mb-3 text-secondary px-2">Navigation</h5>
+                <button class="sidebar-btn active" onclick="switchTab('workbench', this)">
+                    <i class="fa fa-layer-group me-2"></i> Document Workbench
+                </button>
+                <button class="sidebar-btn" onclick="switchTab('approvals', this)">
+                    <i class="fa fa-clipboard-check me-2"></i> Approvals Dashboard
+                    <span class="badge bg-danger float-end mt-1" th:text="${pendingDocs.size()}">0</span>
+                </button>
+                <button class="sidebar-btn" onclick="switchTab('configurations', this)">
+                    <i class="fa fa-cogs me-2"></i> System Configuration
+                </button>
+                <button class="sidebar-btn" onclick="switchTab('users', this)" th:if="${currentUser != null && currentUser.role == 'ADMIN'}">
+                    <i class="fa fa-users-cog me-2"></i> User Maintenance
+                </button>
+                <button class="sidebar-btn" onclick="switchTab('exports', this)">
+                    <i class="fa fa-file-download me-2"></i> Exports & Guides
+                </button>
+            </div>
+        </div>
+
+        <!-- Dynamic Panels -->
+        <div class="col-lg-9 col-md-8">
+
+            <!-- 1. WORKBENCH TAB -->
+            <div id="workbench-panel" class="tab-panel">
+
+                <!-- Historical selection tool -->
+                <div class="card mb-4">
+                    <div class="card-header card-header-custom">
+                        <i class="fa fa-history me-2 text-primary"></i> Historical Processed Documents
+                    </div>
+                    <div class="card-body">
+                        <label for="historySelector" class="form-label fw-semibold text-secondary">Select previously processed document to reveal all chapters / sheets dynamically:</label>
+                        <select class="form-select" id="historySelector" onchange="loadHistoricalDocument(this.value)">
+                            <option value="">-- Choose a Deliverable Document --</option>
+                            <option th:each="doc : ${allApprovedDocs}" th:value="${doc.id}" th:text="${'[' + doc.phase + '] ' + doc.title + ' (Code: ' + doc.documentCode + ' - ' + doc.versionNumber + ')'}"></option>
+                        </select>
+
+                        <!-- Dynamic container for selected historical document -->
+                        <div id="historicalPreviewContainer" class="mt-4 p-3 border rounded bg-light d-none">
+                            <h5 class="fw-bold text-dark" id="previewTitle">Document Name</h5>
+                            <p class="text-muted small" id="previewMeta">Meta fields info...</p>
+
+                            <!-- Tabs header -->
+                            <ul class="nav nav-pills mb-3" id="previewTabHeaders" role="tablist">
+                                <!-- Populated dynamically by JS -->
+                            </ul>
+                            <!-- Tabs content -->
+                            <div class="tab-content p-3 bg-white border rounded" id="previewTabContents">
+                                <!-- Populated dynamically by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Phase Layout Sections -->
+                <div class="card mb-4">
+                    <div class="card-header card-header-custom d-flex justify-content-between align-items-center">
+                        <span><i class="fa fa-folder-open me-2 text-warning"></i> Approved SDLC Artifacts</span>
+                        <span class="badge bg-dark" th:text="${allApprovedDocs.size() + ' Documents'}">0 Documents</span>
+                    </div>
+                    <div class="card-body">
+
+                        <!-- Nav Tabs for the 5 Phases -->
+                        <ul class="nav nav-tabs mb-3" id="phaseTab" role="tablist">
+                            <li class="nav-item" th:each="entry, stat : ${phasesMap}">
+                                <button th:class="${stat.first ? 'nav-link active section-tab-btn' : 'nav-link section-tab-btn'}"
+                                        th:id="${entry.key + '-tab'}"
+                                        data-bs-toggle="tab"
+                                        th:data-bs-target="${'#' + entry.key + '-pane'}"
+                                        type="button" role="tab"
+                                        th:aria-controls="${entry.key + '-pane'}"
+                                        th:aria-selected="${stat.first}"
+                                        th:text="${entry.key == 'Prioritisation' ? 'Prioritisation & Pre-Project' : (entry.key == 'Testing' ? 'Testing (SIT/UAT)' : entry.key)}"></button>
+                            </li>
+                        </ul>
+
+                        <!-- Tab Panes for the 5 Phases -->
+                        <div class="tab-content" id="phaseTabContent">
+                            <div th:each="entry, stat : ${phasesMap}"
+                                 th:class="${stat.first ? 'tab-pane fade show active' : 'tab-pane fade'}"
+                                 th:id="${entry.key + '-pane'}"
+                                 role="tabpanel"
+                                 th:aria-labelledby="${entry.key + '-tab'}">
+
+                                <h6 class="fw-bold text-secondary mb-3" th:text="${'Approved documents in ' + entry.key + ' Phase'}">Phase</h6>
+
+                                <div th:if="${entry.value.isEmpty()}" class="alert alert-secondary py-3 text-center small">
+                                    No documents currently approved under this phase.
+                                </div>
+
+                                <!-- Cards for each document in the phase -->
+                                <div th:each="doc : ${entry.value}" class="card doc-item-card p-3">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="fw-bold mb-1 text-dark" th:text="${doc.title}">Title</h6>
+                                            <p class="text-muted small mb-2" th:text="${doc.description}">Description</p>
+                                            <div class="small">
+                                                <span class="badge bg-secondary" th:text="${'Code: ' + doc.documentCode}">Code</span>
+                                                <span class="badge bg-secondary" th:text="${'Ver: ' + doc.versionNumber}">Ver</span>
+                                                <span class="badge bg-light text-dark text-muted ms-2" th:text="${'By: ' + doc.makerUsername}">Maker</span>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-outline-primary btn-sm fw-semibold" th:data-id="${doc.id}" onclick="openDocumentPreviewModal(this.getAttribute('data-id'))">
+                                            <i class="fa fa-eye me-1"></i> Preview Chapters
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Maker Document Upload Section (via Application Handler) -->
+                <div class="card mb-4" th:if="${currentUser != null && currentUser.role == 'MAKER'}">
+                    <div class="card-header card-header-custom">
+                        <i class="fa fa-cloud-upload-alt me-2 text-success"></i> Submit Deliverable (Application Handler)
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/dashboard/upload}" method="POST" enctype="multipart/form-data">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="docTitle" class="form-label fw-semibold text-secondary">Document Title (Configurable)</label>
+                                    <input type="text" class="form-control" id="docTitle" name="title" placeholder="e.g. High Level Solution Plan" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="targetPhase" class="form-label fw-semibold text-secondary">Target SDLC Phase</label>
+                                    <select class="form-select" id="targetPhase" name="phase" required>
+                                        <option value="Prioritisation">Prioritisation & Pre-Project</option>
+                                        <option value="Analysis">Analysis & Design</option>
+                                        <option value="Development">Development</option>
+                                        <option value="Testing">Testing (SIT & UAT)</option>
+                                        <option value="Deployment">Deployment</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="docCode" class="form-label fw-semibold text-secondary">Document Code (Configurable)</label>
+                                    <input type="text" class="form-control" id="docCode" name="code" placeholder="e.g. SDLC-DEL-5536" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="docVersion" class="form-label fw-semibold text-secondary">Version Number (Configurable)</label>
+                                    <input type="text" class="form-control" id="docVersion" name="version" placeholder="e.g. V2.1.0" required>
+                                </div>
+                                <div class="col-12">
+                                    <label for="docDesc" class="form-label fw-semibold text-secondary">Document Description (Configurable)</label>
+                                    <textarea class="form-control" id="docDesc" name="description" rows="2" placeholder="Brief outline of the contents and deliverable status..." required></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <label for="fileUploadInput" class="form-label fw-semibold text-secondary">Select Deliverable File (.docx, .xlsx, .pptx, .xml, .txt)</label>
+                                    <input type="file" class="form-control" id="fileUploadInput" name="file" required>
+                                    <div class="form-text small">Accepted formats: MS Word, MS Excel, MS PowerPoint, structured XML, and plain text.</div>
+                                </div>
+                                <div class="col-12 text-end">
+                                    <button type="submit" class="btn btn-success fw-bold px-4 py-2">
+                                        <i class="fa fa-check-circle me-1"></i> Submit to Checker
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 2. APPROVALS TAB -->
+            <div id="approvals-panel" class="tab-panel d-none">
+                <div class="card">
+                    <div class="card-header card-header-custom d-flex justify-content-between align-items-center">
+                        <span><i class="fa fa-gavel me-2 text-danger"></i> Pending Approvals (Maker-Checker Flow)</span>
+                        <span class="badge bg-danger" th:text="${pendingDocs.size()}">0 Pending</span>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${pendingDocs.isEmpty()}" class="alert alert-success py-4 text-center">
+                            <i class="fa fa-laugh-beam fa-2x mb-2 text-success d-block"></i>
+                            All documents are reviewed! No pending approvals found.
+                        </div>
+
+                        <div th:each="doc : ${pendingDocs}" class="card border p-3 mb-3 bg-light">
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <h6 class="fw-bold mb-1" th:text="${doc.title}">Doc Title</h6>
+                                    <p class="text-muted small mb-2" th:text="${doc.description}">Description</p>
+                                    <div class="small text-secondary">
+                                        <span class="badge bg-warning text-dark me-1">PENDING APPROVAL</span>
+                                        <span class="badge bg-light text-dark border me-1" th:text="${'Phase: ' + doc.phase}">Phase</span>
+                                        <span class="badge bg-light text-dark border me-1" th:text="${'Maker: ' + doc.makerUsername}">Maker</span>
+                                        <span class="badge bg-light text-dark border" th:text="${'Code: ' + doc.documentCode}">Code</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-end mt-3 mt-md-0" th:if="${currentUser != null && currentUser.role == 'CHECKER'}">
+                                    <!-- Checker View and Action Buttons -->
+                                    <button class="btn btn-outline-primary btn-sm fw-bold me-1" th:data-id="${doc.id}" onclick="openDocumentPreviewModal(this.getAttribute('data-id'))">
+                                        <i class="fa fa-eye"></i> View contents
+                                    </button>
+                                    <button class="btn btn-success btn-sm fw-bold me-1" th:data-id="${doc.id}" onclick="openApprovalActionModal(this.getAttribute('data-id'), 'approve')">
+                                        <i class="fa fa-check"></i> Approve
+                                    </button>
+                                    <button class="btn btn-danger btn-sm fw-bold" th:data-id="${doc.id}" onclick="openApprovalActionModal(this.getAttribute('data-id'), 'reject')">
+                                        <i class="fa fa-times"></i> Reject
+                                    </button>
+                                </div>
+                                <div class="col-md-4 text-end mt-3 mt-md-0" th:if="${currentUser != null && currentUser.role != 'CHECKER'}">
+                                    <span class="text-muted small italic">Only CHECKER accounts can perform review actions.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. CONFIGURATIONS TAB -->
+            <div id="configurations-panel" class="tab-panel d-none">
+                <div class="card">
+                    <div class="card-header card-header-custom">
+                        <i class="fa fa-sliders-h me-2 text-primary"></i> Global System Configuration
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/dashboard/config}" method="POST">
+                            <div class="row g-3">
+                                <div class="col-md-12">
+                                    <label for="appNameField" class="form-label fw-semibold text-secondary">Application Name (SDM System Title)</label>
+                                    <input type="text" class="form-control" id="appNameField" name="appName" th:value="${appName}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="versionField" class="form-label fw-semibold text-secondary">Version Number</label>
+                                    <input type="text" class="form-control" id="versionField" name="version" th:value="${appVersion}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="releaseField" class="form-label fw-semibold text-secondary">Release Date / Code</label>
+                                    <input type="text" class="form-control" id="releaseField" name="release" th:value="${appRelease}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="watcherField" class="form-label fw-semibold text-secondary">Watcher Folder Path (Polling Directory)</label>
+                                    <input type="text" class="form-control" id="watcherField" name="watcherPath" th:value="${watcherPath}" required>
+                                    <div class="form-text small">Any document dropped into this local folder is picked up and parsed automatically by background thread!</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="handlersField" class="form-label fw-semibold text-secondary">Active Document Handlers (Comma Separated)</label>
+                                    <input type="text" class="form-control" id="handlersField" name="activeHandlers" th:value="${activeHandlers}" required>
+                                    <div class="form-text small">Specify extensions which are allowed (e.g. docx,xlsx,pptx,xml,txt). Use * to allow all fallback text parsing.</div>
+                                </div>
+                                <div class="col-md-12 py-2">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="ldapSwitch" name="ldapEnabled" th:checked="${ldapEnabled}">
+                                        <label class="form-check-label fw-bold text-dark" for="ldapSwitch">Enable LDAP / Active Directory Server authentication simulation</label>
+                                        <div class="form-text small">If enabled, system credentials will be validated against active directory simulations instead of local DB hashing.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-12 text-end">
+                                    <button type="submit" class="btn btn-primary fw-bold px-4">
+                                        <i class="fa fa-save me-1"></i> Update System Configuration
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. USERS MAINTENANCE TAB -->
+            <div id="users-panel" class="tab-panel d-none" th:if="${currentUser != null && currentUser.role == 'ADMIN'}">
+                <div class="card">
+                    <div class="card-header card-header-custom">
+                        <i class="fa fa-users-cog me-2 text-danger"></i> User Maintenance & Accounts Admin Panel
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped align-middle small">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Username</th>
+                                        <th>Role</th>
+                                        <th>Email</th>
+                                        <th>Phone</th>
+                                        <th>Lock Status</th>
+                                        <th>Failed Attempts</th>
+                                        <th>Expiry Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="u : ${usersList}">
+                                        <td class="fw-bold" th:text="${u.username}">admin</td>
+                                        <td><span class="badge bg-secondary" th:text="${u.role}">ADMIN</span></td>
+                                        <td th:text="${u.email}">admin@cth.com</td>
+                                        <td th:text="${u.phone}">+123456</td>
+                                        <td>
+                                            <span th:if="${u.locked}" class="badge bg-danger">LOCKED</span>
+                                            <span th:if="${!u.locked}" class="badge bg-success">ACTIVE</span>
+                                        </td>
+                                        <td class="text-center" th:text="${u.failedAttempts}">0</td>
+                                        <td>
+                                            <span th:text="${#temporals.format(u.passwordExpiryDate, 'yyyy-MM-dd HH:mm')}">Expiry</span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex g-1">
+                                                <!-- Lock/Unlock toggles -->
+                                                <form th:if="${!u.locked && u.username != currentUser.username}" th:action="@{'/admin/user/lock/' + ${u.username}}" method="POST" class="me-1">
+                                                    <button type="submit" class="btn btn-warning btn-xs py-0 px-1 fw-bold" title="Lock User">Lock</button>
+                                                </form>
+                                                <form th:if="${u.locked}" th:action="@{'/admin/user/unlock/' + ${u.username}}" method="POST" class="me-1">
+                                                    <button type="submit" class="btn btn-success btn-xs py-0 px-1 fw-bold" title="Unlock User">Unlock</button>
+                                                </form>
+
+                                                <!-- Reset password trigger -->
+                                                <button class="btn btn-dark btn-xs py-0 px-1 fw-bold" th:data-username="${u.username}" onclick="openAdminResetModal(this.getAttribute('data-username'))">Reset</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. EXPORTS TAB -->
+            <div id="exports-panel" class="tab-panel d-none">
+                <div class="card">
+                    <div class="card-header card-header-custom">
+                        <i class="fa fa-file-download me-2 text-info"></i> Dynamic Document Generation & Compliance Center
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Export architectural details, compliance guidelines, phase walkthrough tables, and testing matrices on demand. Generated dynamic files use industry standard MS Office formats (.docx, .xlsx, .pptx) customized with active configuration values.</p>
+
+                        <div class="row g-4 mt-2">
+                            <div class="col-md-4">
+                                <div class="p-3 border rounded text-center bg-light">
+                                    <i class="fa fa-file-word fa-3x text-primary mb-3"></i>
+                                    <h6 class="fw-bold">Walkthrough Guide</h6>
+                                    <p class="small text-muted">A comprehensive walkthrough manual and instructions report detailing features and verification steps.</p>
+                                    <a th:href="@{/download/walkthrough}" class="btn btn-primary btn-sm fw-bold w-100">
+                                        <i class="fa fa-download me-1"></i> Download MS Word (.docx)
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 border rounded text-center bg-light">
+                                    <i class="fa fa-file-excel fa-3x text-success mb-3"></i>
+                                    <h6 class="fw-bold">Deliverables & Specs</h6>
+                                    <p class="small text-muted">Full SDLC deliverable template sheets, matrix mapping, and formal testing scenarios workbook.</p>
+                                    <a th:href="@{/download/specs}" class="btn btn-success btn-sm fw-bold w-100">
+                                        <i class="fa fa-download me-1"></i> Download MS Excel (.xlsx)
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 border rounded text-center bg-light">
+                                    <i class="fa fa-file-powerpoint fa-3x text-danger mb-3"></i>
+                                    <h6 class="fw-bold">Architecture Deck</h6>
+                                    <p class="small text-muted">A high-level design, maker-checker flow diagrams, and architectural layer presentation slide deck.</p>
+                                    <a th:href="@{/download/presentation}" class="btn btn-danger btn-sm fw-bold w-100">
+                                        <i class="fa fa-download me-1"></i> Download Slide (.pptx)
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Preview Document Chapters Modal -->
+<div class="modal fade" id="previewChaptersModal" tabindex="-1" aria-labelledby="previewChaptersModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="previewChaptersModalLabel">Document Chapters Preview</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light">
+         <h6 class="fw-bold text-dark mb-1" id="mDocTitle">Document Title</h6>
+         <p class="small text-muted mb-3" id="mDocMeta">Meta specs...</p>
+
+         <!-- Chapters dynamic Tabs header -->
+         <ul class="nav nav-tabs mb-3" id="modalTabHeaders" role="tablist">
+            <!-- Dynamic links -->
+         </ul>
+         <!-- Chapters dynamic tab contents -->
+         <div class="tab-content bg-white p-3 border rounded" style="max-height: 400px; overflow-y: auto;" id="modalTabContents">
+            <!-- Dynamic contents -->
+         </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Reset Password Modal -->
+<div class="modal fade" id="adminResetModal" tabindex="-1" aria-labelledby="adminResetModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark text-white">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title" id="adminResetModalLabel">Reset Password</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="adminResetForm" method="POST">
+        <div class="modal-body">
+          <p>Reset password for user: <strong class="text-warning" id="adminResetTargetUser">username</strong></p>
+          <div class="mb-3">
+            <label for="adminNewPass" class="form-label">New Password</label>
+            <input type="password" class="form-control" id="adminNewPass" name="newPassword" required>
+          </div>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Approver Maker-Checker Confirmation Modal -->
+<div class="modal fade" id="checkerConfirmModal" tabindex="-1" aria-labelledby="checkerConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="checkerConfirmModalLabel">Confirm Approval Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="checkerConfirmForm" method="POST">
+        <div class="modal-body">
+          <p>Provide decision remarks or notes:</p>
+          <textarea class="form-control" name="remarks" rows="3" placeholder="Enter comments here..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" id="checkerSubmitBtn" class="btn btn-success fw-bold">Confirm Action</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    // Inject documents data for dynamic interactive select preview
+    const approvedDocsList = /*[[${allApprovedDocs}]]*/ [];
+    const pendingDocsList = /*[[${pendingDocs}]]*/ [];
+    /*]]>*/
+
+    // Simple Tab Switching logic for sidebar
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+            panel.classList.add('d-none');
+        });
+        document.querySelectorAll('.sidebar-btn').forEach(b => {
+            b.classList.remove('active');
+        });
+
+        document.getElementById(tabId + '-panel').classList.remove('d-none');
+        btn.classList.add('active');
+    }
+
+    // Load full details for selected historical document dynamically on UI
+    function loadHistoricalDocument(docId) {
+        const container = document.getElementById('historicalPreviewContainer');
+        if (!docId) {
+            container.classList.add('d-none');
+            return;
+        }
+
+        const doc = approvedDocsList.find(d => d.id == docId);
+        if (!doc) return;
+
+        document.getElementById('previewTitle').innerText = doc.title;
+        document.getElementById('previewMeta').innerText = `Document Code: ${doc.documentCode} | Version: ${doc.versionNumber} | Phase: ${doc.phase} | Maker: ${doc.makerUsername} | Approved By: ${doc.checkerUsername}`;
+
+        // Build Tab Headers & Contents
+        const headersUl = document.getElementById('previewTabHeaders');
+        const contentsDiv = document.getElementById('previewTabContents');
+        headersUl.innerHTML = '';
+        contentsDiv.innerHTML = '';
+
+        if (!doc.sections || doc.sections.length === 0) {
+            headersUl.innerHTML = '<li class="nav-item"><span class="nav-link disabled">No chapters detected</span></li>';
+            contentsDiv.innerHTML = '<div class="text-muted p-2">This document contains no chapters.</div>';
+        } else {
+            doc.sections.forEach((sec, idx) => {
+                // Tab Header
+                const li = document.createElement('li');
+                li.className = 'nav-item';
+                li.innerHTML = `
+                    <button class="nav-link ${idx === 0 ? 'active' : ''}" id="p-tab-${sec.id}" data-bs-toggle="tab" data-bs-target="#p-pane-${sec.id}" type="button" role="tab">${sec.sectionTitle}</button>
+                `;
+                headersUl.appendChild(li);
+
+                // Tab Content
+                const div = document.createElement('div');
+                div.className = `tab-pane fade ${idx === 0 ? 'show active' : ''}`;
+                div.id = `p-pane-${sec.id}`;
+                div.role = 'tabpanel';
+                div.innerHTML = `
+                    <h5 class="fw-bold border-bottom pb-2">${sec.sectionTitle}</h5>
+                    <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem;">${sec.sectionContent}</pre>
+                `;
+                contentsDiv.appendChild(div);
+            });
+        }
+
+        container.classList.remove('d-none');
+    }
+
+    // Open dynamic preview modal for any document (works for approved or pending)
+    function openDocumentPreviewModal(docId) {
+        // Merge list to search
+        const allDocs = [...approvedDocsList, ...pendingDocsList];
+        const doc = allDocs.find(d => d.id == docId);
+        if (!doc) return;
+
+        document.getElementById('mDocTitle').innerText = doc.title;
+        document.getElementById('mDocMeta').innerText = `Code: ${doc.documentCode} | Ver: ${doc.versionNumber} | Maker: ${doc.makerUsername}`;
+
+        const headersUl = document.getElementById('modalTabHeaders');
+        const contentsDiv = document.getElementById('modalTabContents');
+        headersUl.innerHTML = '';
+        contentsDiv.innerHTML = '';
+
+        if (!doc.sections || doc.sections.length === 0) {
+            headersUl.innerHTML = '<li class="nav-item"><span class="nav-link disabled">No chapters</span></li>';
+            contentsDiv.innerHTML = '<div class="text-muted p-2">No sections parsed.</div>';
+        } else {
+            doc.sections.forEach((sec, idx) => {
+                // Header tab link
+                const li = document.createElement('li');
+                li.className = 'nav-item';
+                li.innerHTML = `
+                    <button class="nav-link ${idx === 0 ? 'active' : ''} py-1 px-2" id="m-tab-${sec.id}" data-bs-toggle="tab" data-bs-target="#m-pane-${sec.id}" type="button" role="tab">${sec.sectionTitle}</button>
+                `;
+                headersUl.appendChild(li);
+
+                // Content pane
+                const div = document.createElement('div');
+                div.className = `tab-pane fade ${idx === 0 ? 'show active' : ''}`;
+                div.id = `m-pane-${sec.id}`;
+                div.role = 'tabpanel';
+                div.innerHTML = `
+                    <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.9rem;">${sec.sectionContent}</pre>
+                `;
+                contentsDiv.appendChild(div);
+            });
+        }
+
+        const modal = new bootstrap.Modal(document.getElementById('previewChaptersModal'));
+        modal.show();
+    }
+
+    // Admin reset password modal trigger
+    function openAdminResetModal(username) {
+        document.getElementById('adminResetTargetUser').innerText = username;
+        document.getElementById('adminResetForm').action = '/admin/user/reset/' + username;
+
+        const modal = new bootstrap.Modal(document.getElementById('adminResetModal'));
+        modal.show();
+    }
+
+    // Checker approval/rejection confirmation modal
+    function openApprovalActionModal(docId, actionType) {
+        const form = document.getElementById('checkerConfirmForm');
+        const btn = document.getElementById('checkerSubmitBtn');
+
+        if (actionType === 'approve') {
+            document.getElementById('checkerConfirmModalLabel').innerText = "Approve SDM Document";
+            form.action = '/checker/approve/' + docId;
+            btn.className = "btn btn-success fw-bold";
+            btn.innerText = "Approve & Publish";
+        } else {
+            document.getElementById('checkerConfirmModalLabel').innerText = "Reject SDM Document";
+            form.action = '/checker/reject/' + docId;
+            btn.className = "btn btn-danger fw-bold";
+            btn.innerText = "Reject Deliverable";
+        }
+
+        const modal = new bootstrap.Modal(document.getElementById('checkerConfirmModal'));
+        modal.show();
+    }
+</script>
+
+</body>
+</html>

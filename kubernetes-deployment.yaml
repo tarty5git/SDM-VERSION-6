@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sdm-uploads-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sdm-app
+  namespace: default
+  labels:
+    app: sdm-document-environment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sdm-document-environment
+  template:
+    metadata:
+      labels:
+        app: sdm-document-environment
+    spec:
+      containers:
+        - name: sdm-app-container
+          image: com.cth.sdm/software-development-document-environment:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "dev"
+          volumeMounts:
+            - name: uploads-storage
+              mountPath: /app/uploads
+      volumes:
+        - name: uploads-storage
+          persistentVolumeClaim:
+            claimName: sdm-uploads-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sdm-service
+  namespace: default
+spec:
+  type: NodePort
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080
+  selector:
+    app: sdm-document-environment
